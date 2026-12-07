@@ -740,9 +740,12 @@ fn build_gallery_section(
                 .as_ref()
                 .and_then(|t| opts.iter().position(|o| o.as_ref() == Some(t)))
                 .unwrap_or(0);
-            tag_row.set_model(Some(&StringList::new(
-                &labels.iter().map(|s| s.as_str()).collect::<Vec<_>>(),
-            )));
+            // Every gallery refresh lands here. Keep the model unless the tags changed.
+            if tag_row.model().is_none() || *tag_options.borrow() != opts {
+                tag_row.set_model(Some(&StringList::new(
+                    &labels.iter().map(|s| s.as_str()).collect::<Vec<_>>(),
+                )));
+            }
             tag_row.set_selected(sel as u32);
             *tag_options.borrow_mut() = opts;
             rebuilding.set(false);
@@ -790,7 +793,8 @@ fn build_gallery_section(
             }
             model.filter().borrow_mut().tag = choice.clone();
             update(&config, |cfg| cfg.filter_tag = choice);
-            gallery.refresh(true);
+            // GTK is still using the row's model here; the refresh may replace it.
+            refresh_soon(&gallery);
         });
     }
 
