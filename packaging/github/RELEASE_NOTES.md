@@ -1,13 +1,17 @@
-## Walltag 0.1.2
+## Walltag 0.1.3
+
+### Features
+
+- Move selected wallpapers to the Trash with the Delete button or key
+- More compact sidebar
 
 ### Fixes
 
-- Load `custom_css` from memory and poll the file so Wallust theme updates apply while the app stays open
+- Refresh the gallery safely after changing the tag filter
 
 ### Packaging
 
-- Self-hosted Arch pacman repository on GitHub Pages (`pacman -Syu walltag` after one-time repo setup)
-- Release workflow automation for crates.io (when `CRATES_IO_TOKEN` is set) and pacman repo publishing
+- Flatpak support is removed
 
 ### Install
 
