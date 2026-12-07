@@ -10,7 +10,9 @@ use gtk4::{
     RevealerTransitionType, ScrolledWindow, SearchEntry, StringList, Widget,
 };
 use libadwaita::prelude::*;
-use libadwaita::{ActionRow, ComboRow, EntryRow, PreferencesGroup, SpinRow};
+use libadwaita::{
+    ActionRow, AlertDialog, ComboRow, EntryRow, PreferencesGroup, ResponseAppearance, SpinRow,
+};
 
 use crate::config::{AppConfig, AwwwTransitionKind, BackendKind, ConfigPaths, GroupBy, SortBy};
 use crate::metadata::parse_tag_input;
@@ -19,7 +21,8 @@ use crate::ui::filter::{
     ALL_FOLDERS_LABEL,
 };
 use crate::ui::gallery::{
-    assign_tags, remove_tags, set_favorite, set_random_wallpaper, GalleryModel, GalleryView,
+    assign_tags, remove_tags, set_favorite, set_random_wallpaper, trash_wallpapers, GalleryModel,
+    GalleryView,
 };
 use crate::ui::masonry::MasonryGrid;
 use crate::ui::overlay::FloatingOverlay;
@@ -38,6 +41,8 @@ pub struct Sidebar {
     pub edit_content: Box,
     /// Opens the wallpaper folder chooser; the app wires the action.
     pub pick_folder: Button,
+    /// Deletes the selected wallpapers; the app binds the Delete key to it.
+    pub delete: Button,
 }
 
 impl Sidebar {
@@ -284,7 +289,7 @@ impl Sidebar {
             .child(&content)
             .build();
 
-        let edit_content = build_edit_section(gallery.clone(), grid, model);
+        let (edit_content, delete) = build_edit_section(gallery.clone(), grid, model);
         edit_content.add_css_class("walltag-sidebar");
 
         let edit_scroll = ScrolledWindow::builder()
@@ -308,6 +313,7 @@ impl Sidebar {
             content,
             edit_content,
             pick_folder,
+            delete,
         }
     }
 }
@@ -792,7 +798,11 @@ fn build_gallery_section(
 }
 
 /// Edit + shared tags for the bottom-anchored sidebar pane.
-fn build_edit_section(gallery: Rc<GalleryView>, grid: MasonryGrid, model: GalleryModel) -> Box {
+fn build_edit_section(
+    gallery: Rc<GalleryView>,
+    grid: MasonryGrid,
+    model: GalleryModel,
+) -> (Box, Button) {
     let clear = Button::builder()
         .label("Clear")
         .tooltip_text("Clear selection (Esc)")
@@ -811,11 +821,23 @@ fn build_edit_section(gallery: Rc<GalleryView>, grid: MasonryGrid, model: Galler
         .activatable_widget(&favorite_check)
         .build();
     favorite_row.add_suffix(&favorite_check);
+    let trash = Button::builder()
+        .label("Delete")
+        .tooltip_text("Move the selected wallpapers to the Trash (Delete)")
+        .valign(Align::Center)
+        .css_classes(["destructive-action", "pill"])
+        .build();
+    let trash_row = ActionRow::builder()
+        .title("Delete files")
+        .subtitle("Moves them to the Trash")
+        .build();
+    trash_row.add_suffix(&trash);
 
     let group = PreferencesGroup::builder().title("Edit").build();
     group.set_header_suffix(Some(&clear));
     group.add(&favorite_row);
     group.add(&tags_row);
+    group.add(&trash_row);
 
     let shared_group = PreferencesGroup::builder()
         .title("Shared tags")
@@ -842,6 +864,7 @@ fn build_edit_section(gallery: Rc<GalleryView>, grid: MasonryGrid, model: Galler
         let clear = clear.clone();
         let favorite_check = favorite_check.clone();
         let favorite_row = favorite_row.clone();
+        let trash_row = trash_row.clone();
         let model = model.clone();
         let gallery = gallery.clone();
         let shared_rows = shared_rows.clone();
@@ -859,6 +882,7 @@ fn build_edit_section(gallery: Rc<GalleryView>, grid: MasonryGrid, model: Galler
             tags_row.set_sensitive(count > 0);
             clear.set_sensitive(count > 0);
             favorite_row.set_sensitive(count > 0);
+            trash_row.set_sensitive(count > 0);
 
             syncing.set(true);
             match model.metadata().borrow().shared_favorite(&keys) {
@@ -959,6 +983,17 @@ fn build_edit_section(gallery: Rc<GalleryView>, grid: MasonryGrid, model: Galler
     }
     {
         let grid = grid.clone();
+        let gallery = gallery.clone();
+        let group = group.clone();
+        trash.connect_clicked(move |button| {
+            let keys = grid.selected_keys();
+            if !keys.is_empty() {
+                confirm_trash(button, gallery.clone(), group.clone(), keys);
+            }
+        });
+    }
+    {
+        let grid = grid.clone();
         let model = model.clone();
         let gallery = gallery.clone();
         let group = group.clone();
@@ -1027,7 +1062,34 @@ fn build_edit_section(gallery: Rc<GalleryView>, grid: MasonryGrid, model: Galler
     let section = Box::new(Orientation::Vertical, 10);
     section.append(&group);
     section.append(&shared_revealer);
-    section
+    (section, trash)
+}
+
+/// Asks before moving `keys` to the Trash. Esc and a click outside the dialog cancel.
+fn confirm_trash(
+    parent: &Button,
+    gallery: Rc<GalleryView>,
+    group: PreferencesGroup,
+    keys: Vec<String>,
+) {
+    let heading = match keys.as_slice() {
+        [key] => format!("Move “{key}” to the Trash?"),
+        _ => format!("Move {} wallpapers to the Trash?", keys.len()),
+    };
+    let dialog = AlertDialog::new(Some(&heading), None);
+    dialog.add_responses(&[("cancel", "Cancel"), ("trash", "Move to Trash")]);
+    dialog.set_response_appearance("trash", ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    dialog.connect_response(Some("trash"), move |_, _| {
+        let failed = trash_wallpapers(&gallery, &keys);
+        // Set after the refresh, which rewrites the description for the new selection.
+        group.set_description(Some(&match failed {
+            0 => format!("Moved {} to the Trash", keys.len()),
+            n => format!("Could not move {n} to the Trash. See the log for details."),
+        }));
+    });
+    dialog.present(Some(parent));
 }
 
 /// Rebuilds the gallery on the next idle turn so a check handler can finish first.

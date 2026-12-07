@@ -586,6 +586,41 @@ pub fn set_favorite(
     saved
 }
 
+/// Moves the wallpapers in `keys` to the Trash and drops them from the gallery. Tags and
+/// favorites stay in the metadata file, so a file restored from the Trash gets them back.
+/// Returns how many files could not be moved; those stay in the gallery.
+pub fn trash_wallpapers(view: &GalleryView, keys: &[String]) -> usize {
+    let failed = remove_entries(&mut view.model.entries.borrow_mut(), keys, |path| {
+        gio::File::for_path(path)
+            .trash(gio::Cancellable::NONE)
+            .map_err(|err| tracing::error!("Failed to trash {}: {err}", path.display()))
+            .is_ok()
+    });
+    view.refresh(false);
+    view.show_empty_banner(&view.model.config.borrow());
+    failed
+}
+
+/// Removes each entry in `keys` for which `remove` succeeds. Returns the failure count.
+fn remove_entries(
+    entries: &mut Vec<WallpaperEntry>,
+    keys: &[String],
+    mut remove: impl FnMut(&std::path::Path) -> bool,
+) -> usize {
+    let mut failed = 0;
+    entries.retain(|entry| {
+        if !keys.contains(&entry.relative_key) {
+            return true;
+        }
+        let removed = remove(&entry.absolute);
+        if !removed {
+            failed += 1;
+        }
+        !removed
+    });
+    failed
+}
+
 fn refresh_tooltips(
     grid: &MasonryGrid,
     model: &GalleryModel,
@@ -944,4 +979,28 @@ pub fn default_app_css() -> &'static str {
     }
     /* walltag-css-end */
     "#
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(key: &str) -> WallpaperEntry {
+        WallpaperEntry {
+            absolute: key.into(),
+            relative_key: key.to_owned(),
+            file_name: key.to_owned(),
+            parent_relative: String::new(),
+        }
+    }
+
+    #[test]
+    fn remove_entries_keeps_unselected_and_failed_files() {
+        let mut entries = vec![entry("a.png"), entry("b.png"), entry("c.png")];
+        let keys = vec!["a.png".to_string(), "b.png".to_string()];
+        let failed = remove_entries(&mut entries, &keys, |path| path.ends_with("a.png"));
+        assert_eq!(failed, 1);
+        let left: Vec<_> = entries.iter().map(|e| e.relative_key.as_str()).collect();
+        assert_eq!(left, ["b.png", "c.png"]);
+    }
 }

@@ -260,6 +260,7 @@ fn build_ui(app: &Application, config: Rc<RefCell<AppConfig>>) -> Result<()> {
         &gui_scale_provider,
     );
     wire_clear_selection(&window, &gallery.grid);
+    wire_delete_key(&window, &sidebar.delete);
     wire_gallery_arrow_keys(window.upcast_ref(), gallery.scroller());
 
     wire_wallpaper_folder_picker(&sidebar.pick_folder, &window, config, model, gallery);
@@ -290,7 +291,7 @@ fn schedule_hyprland_float(attempt: u8) {
 
 /// Returns true once this process's window is found and the float request is sent.
 fn float_hyprland_window() -> bool {
-    let Ok(output) = crate::host_cmd::host_command("hyprctl")
+    let Ok(output) = std::process::Command::new("hyprctl")
         .args(["clients", "-j"])
         .stderr(Stdio::null())
         .output()
@@ -321,7 +322,7 @@ fn float_hyprland_window() -> bool {
          dispatch hl.dsp.window.resize({{ window = \"address:{address}\", x = {DEFAULT_WINDOW_WIDTH}, y = {DEFAULT_WINDOW_HEIGHT} }}); \
          dispatch hl.dsp.window.center({{ window = \"address:{address}\" }})"
     );
-    match crate::host_cmd::host_command("hyprctl")
+    match std::process::Command::new("hyprctl")
         .args(["--batch", &batch])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -493,6 +494,26 @@ fn wire_clear_selection(window: &ApplicationWindow, grid: &MasonryGrid) {
         }
     });
     window.add_controller(click);
+}
+
+/// Delete asks to trash the selected wallpapers. Text fields keep the key for editing.
+fn wire_delete_key(window: &ApplicationWindow, delete: &Button) {
+    let key = EventControllerKey::new();
+    let window_weak = window.downgrade();
+    let delete = delete.clone();
+    key.connect_key_pressed(move |_, keyval, _, _| {
+        let Some(window) = window_weak.upgrade() else {
+            return gtk4::glib::Propagation::Proceed;
+        };
+        let typing = GtkWindowExt::focus(&window).is_some_and(|w| w.is::<Editable>());
+        let is_delete = matches!(keyval, gtk4::gdk::Key::Delete | gtk4::gdk::Key::KP_Delete);
+        if !is_delete || typing || window.visible_dialog().is_some() {
+            return gtk4::glib::Propagation::Proceed;
+        }
+        delete.emit_clicked();
+        gtk4::glib::Propagation::Stop
+    });
+    window.add_controller(key);
 }
 
 fn is_inside(widget: &Widget, ancestor: &Widget) -> bool {

@@ -1,8 +1,7 @@
 use std::path::Path;
+use std::process::Command;
 
 use anyhow::{Context, Result};
-
-use crate::host_cmd::host_command;
 
 use super::traits::{ApplyOptions, WallpaperBackend};
 
@@ -19,7 +18,7 @@ impl WallpaperBackend for AwwwBackend {
             .with_context(|| format!("resolve wallpaper path {}", image.display()))?;
         super::daemon::ensure_running("awww-daemon", "awww")?;
         // awww uses a subcommand layout that may vary by distro; this matches common installs.
-        let status = host_command("awww")
+        let status = Command::new("awww")
             .args(build_args(&image, options))
             .status()
             .context("run awww img")?;

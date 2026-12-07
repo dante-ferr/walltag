@@ -20,11 +20,7 @@ cargo install walltag
 
 The first GUI launch installs a FreeDesktop `.desktop` entry and icon under
 `~/.local/share/` so Walltag appears in app launchers (rofi, GNOME, etc.).
-System packages (AUR, Flatpak) already ship those files under `/usr/share`.
-
-### Flatpak
-
-Packaging lives in [`packaging/flatpak/`](packaging/flatpak/). Build locally with `flatpak-builder`, or install from Flathub after the submission is accepted. The Flatpak needs host access so it can run `swww` / `awww` and your `post_command`. Release automation (crates.io + Flathub) is documented in [`packaging/RELEASE.md`](packaging/RELEASE.md).
+System packages (pacman repo, AUR) already ship those files under `/usr/share`.
 
 ### Arch Linux (pacman repo)
 
@@ -96,9 +92,11 @@ cargo run -- --restore --no-post-command
 
 Set log verbosity with `RUST_LOG`, for example `RUST_LOG=walltag=debug`.
 
+During development, `make dev` does the same as `cargo run`; pass flags with `make dev ARGS=--restore`.
+
 ## Sidebar
 
-**Browse** has the wallpaper folder button, filename search, folder filter, and random pick. **Output** has monitor, backend, post command, and awww animation controls. **Gallery** has group-by, sort, tag filter, and file-name labels. **Edit** assigns tags to the selected tiles (right-click or drag).
+**Browse** has the wallpaper folder button, filename search, folder filter, and random pick. **Output** has monitor, backend, post command, and awww animation controls. **Gallery** has group-by, sort, tag filter, and file-name labels. **Edit** assigns tags to the selected tiles (right-click or drag) and deletes them (button or Delete key), moving the files to the Trash after a confirmation.
 
 ## Status
 

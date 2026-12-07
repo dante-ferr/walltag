@@ -3,13 +3,11 @@
 //! Matches Waypaper: check whether the client can talk to a daemon, spawn one
 //! if missing, then wait briefly for the socket before `img`.
 
-use std::process::Stdio;
+use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
-
-use crate::host_cmd::host_command;
 
 const READY_TIMEOUT: Duration = Duration::from_secs(3);
 const READY_POLL: Duration = Duration::from_millis(50);
@@ -22,7 +20,7 @@ pub fn ensure_running(daemon: &str, client: &str) -> Result<()> {
 
     if !daemon_alive(daemon) {
         tracing::info!("starting {daemon}");
-        host_command(daemon)
+        Command::new(daemon)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -34,7 +32,7 @@ pub fn ensure_running(daemon: &str, client: &str) -> Result<()> {
 }
 
 fn daemon_alive(daemon: &str) -> bool {
-    host_command("pgrep")
+    Command::new("pgrep")
         .args(["-x", daemon])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -44,7 +42,7 @@ fn daemon_alive(daemon: &str) -> bool {
 }
 
 fn client_ready(client: &str) -> bool {
-    host_command(client)
+    Command::new(client)
         .arg("query")
         .stdout(Stdio::null())
         .stderr(Stdio::null())

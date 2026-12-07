@@ -21,7 +21,7 @@ pub const MIN_GUI_SCALE: f32 = 0.75;
 pub const MAX_GUI_SCALE: f32 = 1.75;
 const GUI_SCALE_STEP: f32 = 1.1;
 pub const DEFAULT_GUI_SCALE: f32 = 1.0;
-const SIDEBAR_SECTION_SPACING: i32 = 10;
+const SIDEBAR_SECTION_SPACING: i32 = 6;
 
 /// Returns the GUI scale after one step in or out, clamped and snapped near 100%.
 pub fn step_gui_scale(scale: f32, scale_up: bool) -> f32 {
@@ -107,7 +107,7 @@ fn chrome_scale_css(scale: f32) -> String {
             transition: opacity 200ms ease, margin 200ms ease;
         }}
         .walltag-sidebar preferencesgroup > box {{
-            border-spacing: {sp6};
+            border-spacing: {sp3};
             transition: border-spacing 200ms ease;
         }}
         .walltag-sidebar preferencesgroup > box > box.header,
@@ -126,11 +126,11 @@ fn chrome_scale_css(scale: f32) -> String {
         .walltag-sidebar preferencesgroup > box > list,
         .walltag-sidebar preferencesgroup list.boxed-list {{
             border-radius: {r12};
-            padding-top: {m4};
-            padding-bottom: {m4};
+            padding-top: {m1};
+            padding-bottom: {m1};
             padding-left: {m1};
             padding-right: {m1};
-            margin-top: {m4};
+            margin-top: {m1};
             min-height: {row_h};
             transition: margin 200ms ease, padding 200ms ease;
         }}
@@ -145,8 +145,8 @@ fn chrome_scale_css(scale: f32) -> String {
         }}
         .walltag-sidebar row > box.header {{
             min-height: {row_h};
-            padding-top: {m3};
-            padding-bottom: {m3};
+            padding-top: {m1};
+            padding-bottom: {m1};
             padding-left: {pad10};
             padding-right: {pad10};
             border-spacing: {sp8};
@@ -155,8 +155,8 @@ fn chrome_scale_css(scale: f32) -> String {
             min-height: {row_h};
         }}
         .walltag-sidebar row > box.header > box.title {{
-            margin-top: {m3};
-            margin-bottom: {m3};
+            margin-top: {m1};
+            margin-bottom: {m1};
         }}
         .walltag-sidebar row > box.header > box.title > label.title {{
             font-size: {body};
@@ -244,14 +244,14 @@ fn chrome_scale_css(scale: f32) -> String {
         m10 = px(10.0, s),
         m12 = px(12.0, s),
         sp2 = px(2.0, s),
-        sp6 = px(6.0, s),
+        sp3 = px(3.0, s),
         sp8 = px(8.0, s),
         tag_row_h = px(24.0, s),
         heading = px(10.08, s),
         subtitle = px(11.9, s),
         r12 = px(12.0, s),
         r8 = px(8.0, s),
-        row_h = px(32.0, s),
+        row_h = px(28.0, s),
         pad10 = px(10.0, s),
         body = px(14.0, s),
         p12 = px(12.0, s),

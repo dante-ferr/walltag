@@ -1,8 +1,7 @@
 use std::path::Path;
+use std::process::Command;
 
 use anyhow::{Context, Result};
-
-use crate::host_cmd::host_command;
 
 use super::traits::{ApplyOptions, WallpaperBackend};
 
@@ -18,7 +17,7 @@ impl WallpaperBackend for SwwwBackend {
             .canonicalize()
             .with_context(|| format!("resolve wallpaper path {}", image.display()))?;
         super::daemon::ensure_running("swww-daemon", "swww")?;
-        let status = host_command("swww")
+        let status = Command::new("swww")
             .args(build_args(&image, options))
             .status()
             .context("run swww img")?;

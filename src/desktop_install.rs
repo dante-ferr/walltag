@@ -1,6 +1,6 @@
 //! Install a FreeDesktop launcher so Walltag appears in app menus / rofi.
 //!
-//! System packages (AUR, Flatpak) already ship the `.desktop` file and icon.
+//! System packages (pacman repo, AUR) already ship the `.desktop` file and icon.
 //! This path covers `cargo install` and local builds by writing into the user's
 //! XDG data directories on GUI launch.
 
@@ -22,10 +22,6 @@ const EMBEDDED_ICON: &str = include_str!("../assets/io.github.dante_ferr.Walltag
 /// Ensure a user-local `.desktop` entry and hicolor icon exist when the app was
 /// not installed by a system package that already provides them.
 pub fn ensure_user_launcher() -> Result<()> {
-    if env::var_os("FLATPAK_ID").is_some() {
-        return Ok(());
-    }
-
     if system_launcher_present() {
         return Ok(());
     }
