@@ -718,7 +718,7 @@ fn apply_wallpaper_async(
     glib::spawn_future_local(async move {
         let result = gio::spawn_blocking(move || {
             crate::backends::apply_wallpaper(backend, &image, &options)?;
-            Cli::persist_last_wallpaper(&cfg, &image)?;
+            Cli::persist_last_wallpaper(&cfg, options.monitor.as_deref(), &image)?;
             Ok::<_, anyhow::Error>(())
         })
         .await;

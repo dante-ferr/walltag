@@ -3,7 +3,7 @@ mod daemon;
 mod swww;
 mod traits;
 
-pub use traits::{ApplyOptions, WallpaperBackend, WallpaperState};
+pub use traits::{ApplyOptions, RestoreTarget, WallpaperBackend, WallpaperState};
 
 use crate::config::BackendKind;
 use anyhow::{Context, Result};
@@ -21,6 +21,13 @@ pub fn backend_for(kind: BackendKind) -> Arc<dyn WallpaperBackend> {
 pub fn apply_wallpaper(kind: BackendKind, image: &Path, options: &ApplyOptions) -> Result<()> {
     backend_for(kind).set_wallpaper(image, options)?;
     run_post_command(image, options)
+}
+
+/// Outputs known to the backend's daemon, starting the daemon if needed.
+pub fn connected_outputs(kind: BackendKind) -> Result<Vec<String>> {
+    let client = kind.as_str();
+    daemon::ensure_running(&format!("{client}-daemon"), client)?;
+    daemon::outputs(client)
 }
 
 pub fn restore_wallpaper(kind: BackendKind, image: &Path, options: &ApplyOptions) -> Result<()> {

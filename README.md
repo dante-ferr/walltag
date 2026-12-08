@@ -70,7 +70,7 @@ Example:
 
 Set `custom_css` to a GTK CSS file path to override Libadwaita colors. Walltag reloads that file when it changes. Leave it unset to keep the built-in stylesheet.
 
-Tag metadata lives at `{wallpaper_root}/.walltag/metadata.json`. Last wallpaper state lives at `{wallpaper_root}/.walltag/state.json`.
+Tag metadata lives at `{wallpaper_root}/.walltag/metadata.json`. Last wallpaper state lives at `{wallpaper_root}/.walltag/state.json`. It remembers the image of each monitor, and `--restore` puts each one back. Setting a wallpaper on all monitors replaces the per-monitor entries.
 
 ## Run
 
