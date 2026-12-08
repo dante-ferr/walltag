@@ -1,17 +1,9 @@
-## Walltag 0.1.3
-
-### Features
-
-- Move selected wallpapers to the Trash with the Delete button or key
-- More compact sidebar
+## Walltag 0.1.4
 
 ### Fixes
 
-- Refresh the gallery safely after changing the tag filter
-
-### Packaging
-
-- Flatpak support is removed
+- `--restore` puts back each monitor's own wallpaper instead of one image for all.
+  Set the wallpaper once per monitor after updating, so it gets recorded.
 
 ### Install
 

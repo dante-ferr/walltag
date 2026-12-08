@@ -57,6 +57,11 @@
     <keyword>gtk</keyword>
   </keywords>
   <releases>
+    <release version="0.1.4" date="2026-12-08">
+      <description>
+        <p>Restore each monitor's own wallpaper instead of one image for all.</p>
+      </description>
+    </release>
     <release version="0.1.3" date="2026-12-07">
       <description>
         <p>Move selected wallpapers to the Trash, a more compact sidebar, and a tag filter fix. Flatpak support is removed.</p>
